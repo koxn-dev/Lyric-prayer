@@ -243,6 +243,33 @@
       border-top: 1px solid var(--border-line);
     }
 
+    .rehearsal-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .rehearsal-select {
+      min-height: 32px;
+      padding: 4px 8px;
+      border: 1px solid var(--border-line);
+      border-radius: 6px;
+      color: var(--text-primary);
+      background: var(--bg-elevated);
+      font: 11px "JetBrains Mono", "SF Mono", monospace;
+    }
+
+    .rehearsal-status {
+      min-width: 0;
+      margin-left: auto;
+      overflow: hidden;
+      color: var(--text-muted);
+      font: 10px "JetBrains Mono", "SF Mono", monospace;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
     .ind-btn,
     .ind-textarea {
       border-radius: 8px !important;
@@ -311,6 +338,16 @@
       .player-file-row {
         margin-top: 8px;
         padding-top: 8px;
+      }
+
+      .rehearsal-row {
+        flex-wrap: wrap;
+        margin-top: 8px;
+      }
+
+      .rehearsal-status {
+        flex-basis: 100%;
+        margin-left: 0;
       }
 
       .player-file-row > span:last-child {
@@ -564,12 +601,28 @@
         </div>
         <div class="player-volume">
           <span class="font-mono text-[10px] uppercase" style="color: var(--text-muted);" aria-hidden="true">VOL</span>
-          <input id="volumeSlider" type="range" min="0" max="1" step="0.01" value="1" class="ind-slider" aria-label="Volume" />
-          <span id="volumeReadout" class="font-mono text-[10px] w-8 text-right tabular-nums" style="color: var(--text-secondary);">100%</span>
+          <input id="volumeSlider" type="range" min="0" max="4" step="0.01" value="1" class="ind-slider" aria-label="Volume boost" />
+          <span id="volumeReadout" class="font-mono text-[10px] w-10 text-right tabular-nums" style="color: var(--text-secondary);">100%</span>
         </div>
         <button id="mainAudioSelectBtn" type="button" class="ind-btn ind-btn-accent px-3 py-2 text-[11px] font-mono tracking-wider uppercase whitespace-nowrap">
           LOAD AUDIO
         </button>
+      </div>
+      <div class="rehearsal-row" aria-label="Rehearsal controls">
+        <label for="playbackRate" class="font-mono text-[10px] uppercase" style="color: var(--text-muted);">TEMPO</label>
+        <select id="playbackRate" class="rehearsal-select" aria-label="Playback speed">
+          <option value="0.5">0.50×</option>
+          <option value="0.65">0.65×</option>
+          <option value="0.75">0.75×</option>
+          <option value="0.85">0.85×</option>
+          <option value="1" selected>1.00×</option>
+          <option value="1.1">1.10×</option>
+          <option value="1.25">1.25×</option>
+        </select>
+        <button id="loopStartBtn" type="button" class="ind-btn px-2 py-1 text-[10px] font-mono uppercase" aria-label="Set repeat start">SET A</button>
+        <button id="loopEndBtn" type="button" class="ind-btn px-2 py-1 text-[10px] font-mono uppercase" aria-label="Set repeat end">SET B</button>
+        <button id="clearLoopBtn" type="button" class="ind-btn px-2 py-1 text-[10px] font-mono uppercase" aria-label="Clear repeat">CLEAR</button>
+        <span id="rehearsalStatus" class="rehearsal-status" aria-live="polite">A–B REPEAT OFF</span>
       </div>
       <div class="player-file-row">
         <span id="audioInfoText" class="font-mono text-[10px] truncate" style="color: var(--text-secondary);">FILE: NONE LOADED</span>
@@ -756,6 +809,11 @@
       const seekSlider = document.getElementById('seekSlider');
       const volumeSlider = document.getElementById('volumeSlider');
       const volumeReadout = document.getElementById('volumeReadout');
+      const playbackRateSelect = document.getElementById('playbackRate');
+      const loopStartBtn = document.getElementById('loopStartBtn');
+      const loopEndBtn = document.getElementById('loopEndBtn');
+      const clearLoopBtn = document.getElementById('clearLoopBtn');
+      const rehearsalStatus = document.getElementById('rehearsalStatus');
 
       const currSizeSlider = document.getElementById('currSizeSlider');
       const nextSizeSlider = document.getElementById('nextSizeSlider');
@@ -771,6 +829,10 @@
       let isPseudoFullscreen = false;
       let lastRenderedIndex = -2;
       let rafId = null;
+      let audioContext = null;
+      let gainNode = null;
+      let loopStart = null;
+      let loopEnd = null;
 
       const AUDIO_EXTENSIONS = /\.(m4a|mp3|wav|ogg|oga|opus|aac|flac|mp4|m4b|3gp|caf|webm)$/i;
 
@@ -874,8 +936,76 @@
         }
       }
 
+      function updateLoopStatus(message) {
+        if (message) {
+          rehearsalStatus.textContent = message;
+        } else if (loopStart !== null && loopEnd !== null) {
+          rehearsalStatus.textContent = `A–B ${formatTime(loopStart)} – ${formatTime(loopEnd)} · REPEAT ON`;
+        } else if (loopStart !== null) {
+          rehearsalStatus.textContent = `A ${formatTime(loopStart)} SET · SET B`;
+        } else {
+          rehearsalStatus.textContent = 'A–B REPEAT OFF';
+        }
+      }
+
+      function applyLoopMarkers() {
+        loopStartBtn.setAttribute('aria-pressed', String(loopStart !== null));
+        loopEndBtn.setAttribute('aria-pressed', String(loopEnd !== null));
+        loopStartBtn.style.borderColor = loopStart !== null ? 'var(--accent)' : '';
+        loopEndBtn.style.borderColor = loopEnd !== null ? 'var(--accent)' : '';
+        updateLoopStatus();
+      }
+
+      function setLoopStart() {
+        loopStart = audioEl.currentTime || 0;
+        if (loopEnd !== null && loopEnd <= loopStart) loopEnd = null;
+        applyLoopMarkers();
+      }
+
+      function setLoopEnd() {
+        const time = audioEl.currentTime || 0;
+        if (loopStart === null || time <= loopStart) {
+          updateLoopStatus('SET A FIRST, THEN SET B AFTER A');
+          return;
+        }
+        loopEnd = time;
+        applyLoopMarkers();
+      }
+
+      function initializeAudioGraph() {
+        if (gainNode) return;
+        const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextConstructor) return;
+
+        audioContext = new AudioContextConstructor();
+        const source = audioContext.createMediaElementSource(audioEl);
+        gainNode = audioContext.createGain();
+        source.connect(gainNode);
+        gainNode.connect(audioContext.destination);
+        applyVolume();
+      }
+
+      function applyVolume() {
+        const gain = Math.max(0, Math.min(4, parseFloat(volumeSlider.value) || 0));
+        if (gainNode && audioContext) {
+          gainNode.gain.setTargetAtTime(gain, audioContext.currentTime, 0.015);
+        } else {
+          audioEl.volume = Math.min(1, gain);
+          if (gain > 1) {
+            volumeReadout.title = 'This browser does not support volume boost.';
+            return;
+          }
+        }
+        volumeReadout.textContent = `${Math.round(gain * 100)}%`;
+        volumeReadout.title = gain > 1 ? 'Amplified audio may clip or distort.' : '';
+      }
+
       function syncFrame() {
-        const cur = getEffectiveTime();
+        let cur = getEffectiveTime();
+        if (loopStart !== null && loopEnd !== null && cur >= loopEnd) {
+          audioEl.currentTime = loopStart;
+          cur = loopStart;
+        }
         syncLyricsAt(cur);
         updateProgressAndTime();
         if (!audioEl.paused && !audioEl.ended) {
@@ -915,15 +1045,21 @@
         }
       }
 
-      function togglePlayPause() {
+      async function togglePlayPause() {
         if (!audioEl.src) {
           openDrawer();
           return;
         }
         if (audioEl.paused || audioEl.ended) {
-          audioEl.play().catch(() => {
+          try {
+            initializeAudioGraph();
+            if (audioContext && audioContext.state === 'suspended') {
+              await audioContext.resume();
+            }
+            await audioEl.play();
+          } catch (_err) {
             miniStatusEl.textContent = 'PLAYBACK_BLOCKED // TAP_AGAIN';
-          });
+          }
         } else {
           audioEl.pause();
         }
@@ -1157,9 +1293,25 @@
       seekSlider.addEventListener('touchend', commitSeek);
 
       volumeSlider.addEventListener('input', () => {
-        const vol = parseFloat(volumeSlider.value);
-        audioEl.volume = Number.isNaN(vol) ? 1 : vol;
-        volumeReadout.textContent = `${Math.round(audioEl.volume * 100)}%`;
+        initializeAudioGraph();
+        if (audioContext && audioContext.state === 'suspended') {
+          audioContext.resume().catch(() => {
+            miniStatusEl.textContent = 'AUDIO_CONTEXT_BLOCKED';
+          });
+        }
+        applyVolume();
+      });
+
+      playbackRateSelect.addEventListener('change', () => {
+        audioEl.playbackRate = parseFloat(playbackRateSelect.value) || 1;
+      });
+
+      loopStartBtn.addEventListener('click', setLoopStart);
+      loopEndBtn.addEventListener('click', setLoopEnd);
+      clearLoopBtn.addEventListener('click', () => {
+        loopStart = null;
+        loopEnd = null;
+        applyLoopMarkers();
       });
 
       currSizeSlider.addEventListener('input', updateFontSizes);
@@ -1175,6 +1327,12 @@
 
       audioEl.addEventListener('loadedmetadata', () => {
         updateProgressAndTime();
+      });
+
+      audioEl.addEventListener('timeupdate', () => {
+        if (loopStart !== null && loopEnd !== null && audioEl.currentTime >= loopEnd) {
+          audioEl.currentTime = loopStart;
+        }
       });
 
       audioEl.addEventListener('play', () => {
@@ -1271,6 +1429,8 @@
 
       updateFontSizes();
       applyLyricsFromTextarea();
+      applyVolume();
+      applyLoopMarkers();
       updateProgressAndTime();
       updatePlayUi();
     })();
