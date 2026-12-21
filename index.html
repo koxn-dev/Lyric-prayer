@@ -250,6 +250,13 @@
       margin-top: 10px;
     }
 
+    .part-eq-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
     .rehearsal-select {
       min-height: 32px;
       padding: 4px 8px;
@@ -258,6 +265,15 @@
       color: var(--text-primary);
       background: var(--bg-elevated);
       font: 11px "JetBrains Mono", "SF Mono", monospace;
+    }
+
+    .part-eq-strength {
+      width: 110px;
+    }
+
+    .part-eq-note {
+      color: var(--text-muted);
+      font: 9px "JetBrains Mono", "SF Mono", monospace;
     }
 
     .rehearsal-status {
@@ -343,6 +359,20 @@
       .rehearsal-row {
         flex-wrap: wrap;
         margin-top: 8px;
+      }
+
+      .part-eq-row {
+        flex-wrap: wrap;
+        margin-top: 6px;
+      }
+
+      .part-eq-strength {
+        flex: 1;
+        min-width: 64px;
+      }
+
+      .part-eq-note {
+        flex-basis: 100%;
       }
 
       .rehearsal-status {
@@ -624,6 +654,20 @@
         <button id="clearLoopBtn" type="button" class="ind-btn px-2 py-1 text-[10px] font-mono uppercase" aria-label="Clear repeat">CLEAR</button>
         <span id="rehearsalStatus" class="rehearsal-status" aria-live="polite">A–B REPEAT OFF</span>
       </div>
+      <div class="part-eq-row" aria-label="Voice part equalizer">
+        <label for="voicePartEq" class="font-mono text-[10px] uppercase" style="color: var(--text-muted);">PART EQ</label>
+        <select id="voicePartEq" class="rehearsal-select" aria-label="Voice part to emphasize" aria-describedby="partEqNote">
+          <option value="flat">ALL / FLAT</option>
+          <option value="soprano">SOPRANO</option>
+          <option value="alto">ALTO</option>
+          <option value="tenor">TENOR</option>
+          <option value="bass">BASS</option>
+        </select>
+        <input id="eqStrength" class="ind-slider part-eq-strength" type="range" min="0" max="12" step="1" value="6" aria-label="Part equalizer boost" />
+        <span id="eqStrengthReadout" class="font-mono text-[10px] w-10 text-right tabular-nums" style="color: var(--text-secondary);">6 dB</span>
+        <span id="eqStatus" class="rehearsal-status" aria-live="polite">PART EQ OFF</span>
+        <span id="partEqNote" class="part-eq-note">FREQUENCY BOOST ONLY · DOES NOT ISOLATE PARTS</span>
+      </div>
       <div class="player-file-row">
         <span id="audioInfoText" class="font-mono text-[10px] truncate" style="color: var(--text-secondary);">FILE: NONE LOADED</span>
         <span id="timeReadout" class="sr-only">00:00.0 / 00:00.0</span>
@@ -814,6 +858,10 @@
       const loopEndBtn = document.getElementById('loopEndBtn');
       const clearLoopBtn = document.getElementById('clearLoopBtn');
       const rehearsalStatus = document.getElementById('rehearsalStatus');
+      const voicePartEq = document.getElementById('voicePartEq');
+      const eqStrength = document.getElementById('eqStrength');
+      const eqStrengthReadout = document.getElementById('eqStrengthReadout');
+      const eqStatus = document.getElementById('eqStatus');
 
       const currSizeSlider = document.getElementById('currSizeSlider');
       const nextSizeSlider = document.getElementById('nextSizeSlider');
@@ -831,10 +879,17 @@
       let rafId = null;
       let audioContext = null;
       let gainNode = null;
+      let eqFilters = [];
       let loopStart = null;
       let loopEnd = null;
 
       const AUDIO_EXTENSIONS = /\.(m4a|mp3|wav|ogg|oga|opus|aac|flac|mp4|m4b|3gp|caf|webm)$/i;
+      const VOICE_PART_FREQUENCIES = {
+        soprano: [880, 1800, 3200],
+        alto: [420, 1000, 2400],
+        tenor: [220, 650, 1700],
+        bass: [110, 350, 1100],
+      };
 
       function parseLyrics(rawText) {
         const regex = /([\s\S]*?),\s*\[\s*(\d+(?:\.\d+)?)\s*\]/g;
@@ -979,10 +1034,22 @@
 
         audioContext = new AudioContextConstructor();
         const source = audioContext.createMediaElementSource(audioEl);
+        eqFilters = [0, 1, 2].map(() => {
+          const filter = audioContext.createBiquadFilter();
+          filter.type = 'peaking';
+          filter.Q.value = 1;
+          return filter;
+        });
         gainNode = audioContext.createGain();
-        source.connect(gainNode);
+        let previousNode = source;
+        eqFilters.forEach((filter) => {
+          previousNode.connect(filter);
+          previousNode = filter;
+        });
+        previousNode.connect(gainNode);
         gainNode.connect(audioContext.destination);
         applyVolume();
+        applyPartEq();
       }
 
       function applyVolume() {
@@ -998,6 +1065,27 @@
         }
         volumeReadout.textContent = `${Math.round(gain * 100)}%`;
         volumeReadout.title = gain > 1 ? 'Amplified audio may clip or distort.' : '';
+      }
+
+      function applyPartEq() {
+        const part = voicePartEq.value;
+        const frequencies = VOICE_PART_FREQUENCIES[part] || [300, 1000, 3000];
+        const boost = part === 'flat' ? 0 : (parseFloat(eqStrength.value) || 0);
+        eqStrength.disabled = part === 'flat';
+        eqStrengthReadout.textContent = `${boost} dB`;
+        eqStatus.textContent = part === 'flat'
+          ? 'PART EQ OFF'
+          : `${part.toUpperCase()} · +${boost} dB`;
+        eqStatus.title = 'EQ changes the mix balance; it cannot separate voices from a mixed recording.';
+
+        if (audioContext && eqFilters.length) {
+          eqFilters.forEach((filter, index) => {
+            filter.frequency.setTargetAtTime(frequencies[index], audioContext.currentTime, 0.02);
+            filter.gain.setTargetAtTime(boost, audioContext.currentTime, 0.02);
+          });
+        } else if (part !== 'flat') {
+          eqStatus.textContent = 'EQ UNAVAILABLE';
+        }
       }
 
       function syncFrame() {
@@ -1306,6 +1394,15 @@
         audioEl.playbackRate = parseFloat(playbackRateSelect.value) || 1;
       });
 
+      voicePartEq.addEventListener('change', () => {
+        initializeAudioGraph();
+        applyPartEq();
+      });
+
+      eqStrength.addEventListener('input', () => {
+        applyPartEq();
+      });
+
       loopStartBtn.addEventListener('click', setLoopStart);
       loopEndBtn.addEventListener('click', setLoopEnd);
       clearLoopBtn.addEventListener('click', () => {
@@ -1431,6 +1528,7 @@
       applyLyricsFromTextarea();
       applyVolume();
       applyLoopMarkers();
+      applyPartEq();
       updateProgressAndTime();
       updatePlayUi();
     })();
