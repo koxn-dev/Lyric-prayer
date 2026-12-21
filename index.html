@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="ja" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>LYRIC_SYNC // UNIT_01</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Hiragino Sans"', '"Noto Sans JP"', '"Yu Gothic"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', '"SF Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root {
+      --accent: #D4B800;
+      --accent-text: #111317;
+      --bg-main: #E9ECEF;
+      --bg-surface: #FFFFFF;
+      --bg-elevated: #F4F6F8;
+      --text-primary: #111317;
+      --text-secondary: #5A626E;
+      --text-muted: #8B93A0;
+      --border-line: #C8CFD8;
+      --grid-line: rgba(17, 19, 23, 0.045);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+    }
+
+    html.dark {
+      --accent: #FFE600;
+      --accent-text: #0A0B0D;
+      --bg-main: #0A0B0D;
+      --bg-surface: #111317;
+      --bg-elevated: #171A20;
+      --text-primary: #F3F5F8;
+      --text-secondary: #8C93A0;
+      --text-muted: #555C68;
+      --border-line: #252A33;
+      --grid-line: rgba(255, 230, 0, 0.032);
+    }
+
+    * {
+      box-sizing: border-box;
+      border-radius: 0px !important;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      height: 100%;
+      height: 100dvh;
+      height: -webkit-fill-available;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background-color: var(--bg-main);
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      height: -webkit-fill-available;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      font-family: "Hiragino Sans", "Noto Sans JP", "Yu Gothic", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .app-shell {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      height: -webkit-fill-available;
+      overflow: hidden;
+      background-color: var(--bg-main);
+      background-image:
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: 48px 48px;
+    }
+
+    html.pseudo-fullscreen,
+    html.pseudo-fullscreen body,
+    html.pseudo-fullscreen .app-shell {
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      height: 100dvh !important;
+      height: -webkit-fill-available !important;
+      z-index: 9999 !important;
+      overflow: hidden !important;
+    }
+
+    .lyric-block {
+      white-space: pre-line;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+      line-height: 1.35;
+    }
+
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(0, 0, 0, 0.52);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 180ms ease;
+    }
+
+    .drawer-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .drawer-panel {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 50;
+      width: min(440px, 100vw);
+      height: 100%;
+      height: 100dvh;
+      height: -webkit-fill-available;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background-color: var(--bg-surface);
+      border-left: 1px solid var(--border-line);
+      padding-top: calc(14px + var(--safe-top));
+      padding-right: calc(16px + var(--safe-right));
+      padding-bottom: calc(14px + var(--safe-bottom));
+      padding-left: calc(16px + var(--safe-left));
+      transform: translateX(100%);
+      transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .drawer-panel.open {
+      transform: translateX(0);
+    }
+
+    input[type="range"].ind-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      background: var(--border-line);
+      outline: none;
+      cursor: pointer;
+      display: block;
+    }
+
+    input[type="range"].ind-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      background: var(--accent);
+      border: 1px solid var(--bg-main);
+      cursor: pointer;
+    }
+
+    input[type="range"].ind-slider::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      background: var(--accent);
+      border: 1px solid var(--bg-main);
+      cursor: pointer;
+    }
+
+    .ind-textarea {
+      width: 100%;
+      flex: 1 1 0%;
+      min-height: 0;
+      resize: none;
+      overflow: auto;
+      overscroll-behavior: contain;
+      background-color: var(--bg-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border-line);
+      padding: 10px;
+      font-size: 16px;
+      line-height: 1.5;
+      font-family: "JetBrains Mono", "SF Mono", "Hiragino Sans", sans-serif;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .ind-textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .ind-btn {
+      background-color: var(--bg-elevated);
+      color: var(--text-primary);
+      border: 1px solid var(--border-line);
+      font-family: "JetBrains Mono", "SF Mono", monospace;
+      transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+      cursor: pointer;
+    }
+
+    .ind-btn:hover {
+      border-color: var(--accent);
+    }
+
+    .ind-btn:active {
+      transform: translateY(1px);
+    }
+
+    .ind-btn-accent {
+      background-color: var(--accent);
+      color: var(--accent-text);
+      border: 1px solid var(--accent);
+      font-weight: 700;
+    }
+
+    .ind-btn-accent:hover {
+      filter: brightness(0.95);
+    }
+
+    .drop-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(10, 11, 13, 0.82);
+      border: 2px dashed var(--accent);
+      pointer-events: none;
+    }
+
+    .drop-overlay.active {
+      display: flex;
+    }
+  </style>
+</head>
+<body>
+  <div id="appShell" class="app-shell flex flex-col justify-between overflow-hidden">
+    <audio id="audioPlayer" playsinline webkit-playsinline preload="metadata"></audio>
+
+    <div
+      style="padding-top: calc(12px + var(--safe-top)); padding-right: calc(14px + var(--safe-right)); padding-left: calc(14px + var(--safe-left));"
+      class="relative z-20 flex items-center justify-between shrink-0"
+    >
+      <span
+        id="miniStatus"
+        class="font-mono text-[11px] tracking-widest uppercase truncate max-w-[65vw]"
+        style="color: var(--text-muted);"
+      >
+        STANDBY // NO_AUDIO
+      </span>
+
+      <button
+        id="openMenuBtn"
+        type="button"
+        class="ind-btn px-3 py-1.5 text-xs font-mono tracking-widest uppercase shrink-0"
+      >
+        [ MENU ]
+      </button>
+    </div>
+
+    <main
+      id="lyricStage"
+      class="relative z-10 flex-1 min-h-0 w-full flex flex-col items-center justify-center text-center overflow-hidden cursor-pointer select-none"
+      style="padding-right: calc(24px + var(--safe-right)); padding-left: calc(24px + var(--safe-left));"
+    >
+      <div class="w-full max-w-5xl min-h-0 flex flex-col items-center justify-center gap-5 overflow-hidden">
+        <div class="w-full min-h-0 flex flex-col items-center justify-center overflow-hidden">
+          <div
+            id="currentLyric"
+            class="lyric-block font-bold tracking-tight"
+            style="font-size: 3rem; color: var(--text-primary);"
+          >
+            イントロ
+          </div>
+        </div>
+
+        <div class="w-20 h-[1px] shrink-0" style="background-color: var(--border-line);"></div>
+
+        <div class="w-full min-h-0 flex flex-col items-center justify-center overflow-hidden">
+          <div
+            id="nextLyric"
+            class="lyric-block font-medium"
+            style="font-size: 1.5rem; color: var(--text-secondary);"
+          >
+            越えて行け 重ねた時を
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <div
+      class="relative z-20 w-full shrink-0 overflow-hidden"
+      style="height: calc(3px + var(--safe-bottom)); background-color: var(--border-line);"
+    >
+      <div
+        id="progressBarFill"
+        class="h-full"
+        style="width: 0%; background-color: var(--accent);"
+      ></div>
+    </div>
+
+    <div id="dropOverlay" class="drop-overlay">
+      <div
+        class="px-6 py-4 font-mono text-sm tracking-widest uppercase"
+        style="background: var(--bg-surface); color: var(--accent); border: 1px solid var(--accent);"
+      >
+        DROP AUDIO FILE (.M4A / .MP3 / .WAV...)
+      </div>
+    </div>
+
+    <div id="drawerBackdrop" class="drawer-backdrop"></div>
+
+    <aside id="drawerPanel" class="drawer-panel" aria-label="Control Menu">
+      <div class="flex items-center justify-between pb-2 shrink-0" style="border-bottom: 1px solid var(--border-line);">
+        <span class="font-mono text-xs tracking-widest uppercase" style="color: var(--accent);">
+          // CONTROL_MENU
+        </span>
+        <div class="flex items-center gap-2">
+          <button
+            id="themeToggleBtn"
+            type="button"
+            class="ind-btn px-2.5 py-1 text-[11px] font-mono uppercase"
+          >
+            DARK
+          </button>
+          <button
+            id="closeMenuBtn"
+            type="button"
+            class="ind-btn px-2.5 py-1 text-[11px] font-mono uppercase"
+          >
+            CLOSE [ESC]
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2 shrink-0">
+        <button
+          id="audioSelectBtn"
+          type="button"
+          class="ind-btn ind-btn-accent px-3 py-2 text-xs font-mono tracking-wider uppercase truncate"
+        >
+          LOAD AUDIO
+        </button>
+        <button
+          id="fullscreenBtn"
+          type="button"
+          class="ind-btn px-3 py-2 text-xs font-mono tracking-wider uppercase truncate"
+        >
+          FULLSCREEN
+        </button>
+        <input
+          id="audioFileInput"
+          type="file"
+          accept="audio/*,.m4a,.mp3,.wav,.ogg,.aac,.flac,.mp4,.webm,.3gp,.caf,audio/mp4,audio/x-m4a"
+          class="hidden"
+        />
+      </div>
+
+      <div
+        id="audioInfoText"
+        class="font-mono text-[11px] truncate shrink-0"
+        style="color: var(--text-secondary);"
+      >
+        FILE: NONE LOADED
+      </div>
+
+      <div class="p-2.5 flex flex-col gap-2 shrink-0" style="background: var(--bg-elevated); border: 1px solid var(--border-line);">
+        <div class="flex items-center justify-between gap-2">
+          <button
+            id="playPauseBtn"
+            type="button"
+            class="ind-btn px-3 py-1 text-xs font-mono uppercase shrink-0"
+          >
+            PLAY
+          </button>
+          <span id="timeReadout" class="font-mono text-xs tabular-nums" style="color: var(--text-primary);">
+            00:00.0 / 00:00.0
+          </span>
+        </div>
+
+        <input
+          id="seekSlider"
+          type="range"
+          min="0"
+          max="100"
+          step="0.1"
+          value="0"
+          class="ind-slider"
+        />
+
+        <div class="flex items-center gap-2">
+          <span class="font-mono text-[11px] uppercase w-10 shrink-0" style="color: var(--text-secondary);">VOL</span>
+          <input
+            id="volumeSlider"
+            type="range"
+            min="0"
+            max="1"
+            step="0.01"
+            value="1"
+            class="ind-slider"
+          />
+          <span id="volumeReadout" class="font-mono text-[11px] w-10 text-right tabular-nums" style="color: var(--text-secondary);">
+            100%
+          </span>
+        </div>
+      </div>
+
+      <div class="p-2.5 flex flex-col gap-2 shrink-0" style="background: var(--bg-elevated); border: 1px solid var(--border-line);">
+        <div class="flex items-center gap-2">
+          <span class="font-mono text-[11px] uppercase w-20 shrink-0" style="color: var(--text-secondary);">CURR SIZE</span>
+          <input
+            id="currSizeSlider"
+            type="range"
+            min="1.5"
+            max="6.0"
+            step="0.1"
+            value="3.0"
+            class="ind-slider"
+          />
+          <span id="currSizeReadout" class="font-mono text-[11px] w-12 text-right tabular-nums" style="color: var(--text-primary);">
+            3.0rem
+          </span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span class="font-mono text-[11px] uppercase w-20 shrink-0" style="color: var(--text-secondary);">NEXT SIZE</span>
+          <input
+            id="nextSizeSlider"
+            type="range"
+            min="0.8"
+            max="3.0"
+            step="0.1"
+            value="1.5"
+            class="ind-slider"
+          />
+          <span id="nextSizeReadout" class="font-mono text-[11px] w-12 text-right tabular-nums" style="color: var(--text-primary);">
+            1.5rem
+          </span>
+        </div>
+      </div>
+
+      <div class="flex-1 min-h-0 flex flex-col gap-1.5 overflow-hidden">
+        <div class="flex items-center justify-between shrink-0">
+          <span class="font-mono text-[11px] uppercase" style="color: var(--text-secondary);">
+            LYRICS DATA (BLOCK UNTIL NEXT ,[SEC])
+          </span>
+          <button
+            id="applyLyricsBtn"
+            type="button"
+            class="ind-btn px-2.5 py-0.5 text-[11px] font-mono uppercase"
+          >
+            APPLY
+          </button>
+        </div>
+
+        <textarea
+          id="lyricsTextarea"
+          class="ind-textarea"
+          spellcheck="false"
+        >イントロ,[0]
+越えて行け 重ねた時を,[15]
+越えて行け その寂しさを,[21]
+めぐる風 背中を押したなら 心の連れてく場所へ,[28]
+晴天と夕焼けの狭間にいるような 半端な場所から一歩も動けない,[42]
+そんな日が いつからか続いて来たのに 僕は知らんぷりで 大人になれない,[66]
+地平線の先には 素敵な明日が見える,[91]
+遠ざかる雲一つ 残して進むことできるか,[103]
+越えて行け 重ねた時を,[114]
+越えて行け その寂しさを,[120]
+めぐる風 背中を押したなら 心の連れてく場所へ,[126]
+ピアノ間奏,[140]
+がむしゃらに生きてきた 少しの憧れと ちっぽけな誇り 胸の奥に抱いて,[154]
+本当は気付いてた 『僕 変わらなきゃ』って,[178]
+だけど振り返るたび 嗚呼 懐かしい君がいる,[191]
+越えて行け 重ねた時を,[202]
+越えて行け その寂しさを,[208]
+めぐる風 背中を押したなら 心の連れてく場所へ,[214]
+越えて行け 重ねた時を,[226]
+越えて行け その寂しさを,[232]
+めぐる風 背中を押したなら 心の連れてく場所へ,[238]
+心の連れてく場所へ,[251]
+ピアノ後奏,[263]
+合唱,[274]
+終了,[283]</textarea>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    (function () {
+      const htmlEl = document.documentElement;
+      const audioEl = document.getElementById('audioPlayer');
+      const openMenuBtn = document.getElementById('openMenuBtn');
+      const closeMenuBtn = document.getElementById('closeMenuBtn');
+      const drawerPanel = document.getElementById('drawerPanel');
+      const drawerBackdrop = document.getElementById('drawerBackdrop');
+      const lyricStage = document.getElementById('lyricStage');
+      const currentLyricEl = document.getElementById('currentLyric');
+      const nextLyricEl = document.getElementById('nextLyric');
+      const progressBarFill = document.getElementById('progressBarFill');
+      const miniStatusEl = document.getElementById('miniStatus');
+      const dropOverlay = document.getElementById('dropOverlay');
+
+      const themeToggleBtn = document.getElementById('themeToggleBtn');
+      const audioSelectBtn = document.getElementById('audioSelectBtn');
+      const fullscreenBtn = document.getElementById('fullscreenBtn');
+      const audioFileInput = document.getElementById('audioFileInput');
+      const audioInfoText = document.getElementById('audioInfoText');
+
+      const playPauseBtn = document.getElementById('playPauseBtn');
+      const timeReadout = document.getElementById('timeReadout');
+      const seekSlider = document.getElementById('seekSlider');
+      const volumeSlider = document.getElementById('volumeSlider');
+      const volumeReadout = document.getElementById('volumeReadout');
+
+      const currSizeSlider = document.getElementById('currSizeSlider');
+      const nextSizeSlider = document.getElementById('nextSizeSlider');
+      const currSizeReadout = document.getElementById('currSizeReadout');
+      const nextSizeReadout = document.getElementById('nextSizeReadout');
+
+      const lyricsTextarea = document.getElementById('lyricsTextarea');
+      const applyLyricsBtn = document.getElementById('applyLyricsBtn');
+
+      let parsedLyrics = [];
+      let currentObjectUrl = null;
+      let isSeeking = false;
+      let isPseudoFullscreen = false;
+      let lastRenderedIndex = -2;
+      let rafId = null;
+
+      const AUDIO_EXTENSIONS = /\.(m4a|mp3|wav|ogg|oga|opus|aac|flac|mp4|m4b|3gp|caf|webm)$/i;
+
+      function parseLyrics(rawText) {
+        const regex = /([\s\S]*?),\s*\[\s*(\d+(?:\.\d+)?)\s*\]/g;
+        const items = [];
+        let match;
+
+        while ((match = regex.exec(rawText)) !== null) {
+          let text = match[1];
+          text = text.replace(/^\r?\n/, '').replace(/\r?\n$/, '');
+          const time = parseFloat(match[2]);
+          if (!Number.isNaN(time)) {
+            items.push({ time, text });
+          }
+        }
+
+        items.sort((a, b) => a.time - b.time);
+        return items;
+      }
+
+      function applyLyricsFromTextarea() {
+        parsedLyrics = parseLyrics(lyricsTextarea.value);
+        lastRenderedIndex = -2;
+        syncLyricsAt(getEffectiveTime());
+      }
+
+      function getEffectiveTime() {
+        if (audioEl.src) {
+          return audioEl.currentTime || 0;
+        }
+        return 0;
+      }
+
+      function findActiveLyricIndex(t) {
+        if (!parsedLyrics.length) return -1;
+        let idx = -1;
+        for (let i = 0; i < parsedLyrics.length; i++) {
+          if (t >= parsedLyrics[i].time) {
+            idx = i;
+          } else {
+            break;
+          }
+        }
+        return idx;
+      }
+
+      function syncLyricsAt(t) {
+        const idx = findActiveLyricIndex(t);
+        if (idx === lastRenderedIndex) return;
+        lastRenderedIndex = idx;
+
+        if (!parsedLyrics.length) {
+          currentLyricEl.textContent = 'NO LYRICS';
+          nextLyricEl.textContent = '';
+          return;
+        }
+
+        if (idx < 0) {
+          currentLyricEl.textContent = '...';
+          nextLyricEl.textContent = parsedLyrics[0].text || '';
+          return;
+        }
+
+        currentLyricEl.textContent = parsedLyrics[idx].text || '';
+        if (idx + 1 < parsedLyrics.length) {
+          nextLyricEl.textContent = parsedLyrics[idx + 1].text || '';
+        } else {
+          nextLyricEl.textContent = '';
+        }
+      }
+
+      function formatTime(sec) {
+        if (!Number.isFinite(sec) || sec < 0) sec = 0;
+        const mins = Math.floor(sec / 60);
+        const rem = sec % 60;
+        const wholeSec = Math.floor(rem);
+        const tenths = Math.floor((rem - wholeSec) * 10);
+        return `${String(mins).padStart(2, '0')}:${String(wholeSec).padStart(2, '0')}.${tenths}`;
+      }
+
+      function updateProgressAndTime() {
+        const cur = audioEl.currentTime || 0;
+        const dur = Number.isFinite(audioEl.duration) && audioEl.duration > 0 ? audioEl.duration : 0;
+
+        timeReadout.textContent = `${formatTime(cur)} / ${formatTime(dur)}`;
+
+        if (!isSeeking) {
+          if (dur > 0) {
+            seekSlider.max = dur;
+            seekSlider.value = cur;
+            const pct = Math.min(100, Math.max(0, (cur / dur) * 100));
+            progressBarFill.style.width = `${pct}%`;
+          } else {
+            seekSlider.max = 100;
+            seekSlider.value = 0;
+            progressBarFill.style.width = '0%';
+          }
+        }
+      }
+
+      function syncFrame() {
+        const cur = getEffectiveTime();
+        syncLyricsAt(cur);
+        updateProgressAndTime();
+        if (!audioEl.paused && !audioEl.ended) {
+          rafId = requestAnimationFrame(syncFrame);
+        } else {
+          rafId = null;
+        }
+      }
+
+      function startSyncLoop() {
+        if (rafId !== null) cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(syncFrame);
+      }
+
+      function stopSyncLoop() {
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        syncLyricsAt(getEffectiveTime());
+        updateProgressAndTime();
+      }
+
+      function updatePlayUi() {
+        const playing = !audioEl.paused && !audioEl.ended;
+        playPauseBtn.textContent = playing ? 'PAUSE' : 'PLAY';
+        if (!audioEl.src) {
+          miniStatusEl.textContent = 'STANDBY // NO_AUDIO';
+        } else if (playing) {
+          miniStatusEl.textContent = 'PLAYING';
+        } else {
+          miniStatusEl.textContent = 'PAUSED';
+        }
+      }
+
+      function togglePlayPause() {
+        if (!audioEl.src) {
+          openDrawer();
+          return;
+        }
+        if (audioEl.paused || audioEl.ended) {
+          audioEl.play().catch(() => {
+            miniStatusEl.textContent = 'PLAYBACK_BLOCKED // TAP_AGAIN';
+          });
+        } else {
+          audioEl.pause();
+        }
+      }
+
+      function isAudioFile(file) {
+        if (!file) return false;
+        if (file.type && file.type.startsWith('audio/')) return true;
+        if (file.type === 'video/mp4') return true;
+        return AUDIO_EXTENSIONS.test(file.name || '');
+      }
+
+      function loadAudioFile(file) {
+        if (!file) return;
+        if (!isAudioFile(file)) {
+          audioInfoText.textContent = `UNSUPPORTED: ${file.name}`;
+          miniStatusEl.textContent = 'FORMAT_ERROR';
+          return;
+        }
+
+        if (currentObjectUrl) {
+          URL.revokeObjectURL(currentObjectUrl);
+          currentObjectUrl = null;
+        }
+
+        const url = URL.createObjectURL(file);
+        currentObjectUrl = url;
+        lastRenderedIndex = -2;
+
+        audioEl.pause();
+        audioEl.removeAttribute('src');
+        audioEl.load();
+
+        audioEl.src = url;
+        audioEl.load();
+
+        audioInfoText.textContent = `FILE: ${file.name}`;
+        miniStatusEl.textContent = `LOADED // ${file.name}`;
+        progressBarFill.style.width = '0%';
+        seekSlider.value = 0;
+        timeReadout.textContent = '00:00.0 / 00:00.0';
+        syncLyricsAt(0);
+        updatePlayUi();
+      }
+
+      function openDrawer() {
+        drawerPanel.classList.add('open');
+        drawerBackdrop.classList.add('open');
+      }
+
+      function closeDrawer() {
+        drawerPanel.classList.remove('open');
+        drawerBackdrop.classList.remove('open');
+      }
+
+      function isAnyFullscreen() {
+        return Boolean(
+          document.fullscreenElement ||
+          document.webkitFullscreenElement ||
+          isPseudoFullscreen
+        );
+      }
+
+      function syncFullscreenClass() {
+        if (isPseudoFullscreen) {
+          htmlEl.classList.add('pseudo-fullscreen');
+        } else {
+          htmlEl.classList.remove('pseudo-fullscreen');
+        }
+      }
+
+      async function enterFullscreenMode() {
+        const target = document.documentElement;
+        try {
+          if (target.requestFullscreen) {
+            await target.requestFullscreen();
+            return;
+          }
+          if (target.webkitRequestFullscreen) {
+            target.webkitRequestFullscreen();
+            return;
+          }
+        } catch (_err) {
+          // Fallback to pseudo-fullscreen below
+        }
+        isPseudoFullscreen = true;
+        syncFullscreenClass();
+      }
+
+      async function exitFullscreenMode() {
+        try {
+          if (document.fullscreenElement && document.exitFullscreen) {
+            await document.exitFullscreen();
+          } else if (document.webkitFullscreenElement && document.webkitExitFullscreen) {
+            document.webkitExitFullscreen();
+          }
+        } catch (_err) {
+          // Ignore exit errors
+        }
+        isPseudoFullscreen = false;
+        syncFullscreenClass();
+      }
+
+      async function toggleFullscreenFromMenu() {
+        closeDrawer();
+        if (isAnyFullscreen()) {
+          await exitFullscreenMode();
+        } else {
+          await enterFullscreenMode();
+        }
+      }
+
+      function setTheme(dark) {
+        if (dark) {
+          htmlEl.classList.add('dark');
+          themeToggleBtn.textContent = 'DARK';
+        } else {
+          htmlEl.classList.remove('dark');
+          themeToggleBtn.textContent = 'LIGHT';
+        }
+      }
+
+      function updateFontSizes() {
+        const cVal = parseFloat(currSizeSlider.value) || 3.0;
+        const nVal = parseFloat(nextSizeSlider.value) || 1.5;
+        currentLyricEl.style.fontSize = `${cVal.toFixed(1)}rem`;
+        nextLyricEl.style.fontSize = `${nVal.toFixed(1)}rem`;
+        currSizeReadout.textContent = `${cVal.toFixed(1)}rem`;
+        nextSizeReadout.textContent = `${nVal.toFixed(1)}rem`;
+      }
+
+      openMenuBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openDrawer();
+      });
+
+      closeMenuBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        closeDrawer();
+      });
+
+      drawerBackdrop.addEventListener('click', () => {
+        closeDrawer();
+      });
+
+      lyricStage.addEventListener('click', () => {
+        if (drawerPanel.classList.contains('open')) {
+          closeDrawer();
+          return;
+        }
+        togglePlayPause();
+      });
+
+      themeToggleBtn.addEventListener('click', () => {
+        setTheme(!htmlEl.classList.contains('dark'));
+      });
+
+      audioSelectBtn.addEventListener('click', () => {
+        audioFileInput.value = '';
+        audioFileInput.click();
+      });
+
+      audioFileInput.addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (file) {
+          loadAudioFile(file);
+        }
+      });
+
+      fullscreenBtn.addEventListener('click', () => {
+        toggleFullscreenFromMenu();
+      });
+
+      document.addEventListener('fullscreenchange', () => {
+        if (!document.fullscreenElement) {
+          isPseudoFullscreen = false;
+          syncFullscreenClass();
+        }
+      });
+
+      document.addEventListener('webkitfullscreenchange', () => {
+        if (!document.webkitFullscreenElement) {
+          isPseudoFullscreen = false;
+          syncFullscreenClass();
+        }
+      });
+
+      playPauseBtn.addEventListener('click', () => {
+        togglePlayPause();
+      });
+
+      seekSlider.addEventListener('pointerdown', () => {
+        isSeeking = true;
+      });
+
+      seekSlider.addEventListener('touchstart', () => {
+        isSeeking = true;
+      }, { passive: true });
+
+      seekSlider.addEventListener('input', () => {
+        const val = parseFloat(seekSlider.value) || 0;
+        const dur = Number.isFinite(audioEl.duration) && audioEl.duration > 0 ? audioEl.duration : 0;
+        timeReadout.textContent = `${formatTime(val)} / ${formatTime(dur)}`;
+        if (dur > 0) {
+          progressBarFill.style.width = `${Math.min(100, Math.max(0, (val / dur) * 100))}%`;
+        }
+        syncLyricsAt(val);
+      });
+
+      const commitSeek = () => {
+        if (!isSeeking) return;
+        isSeeking = false;
+        const val = parseFloat(seekSlider.value) || 0;
+        if (audioEl.src) {
+          audioEl.currentTime = val;
+        }
+        lastRenderedIndex = -2;
+        syncLyricsAt(val);
+        updateProgressAndTime();
+      };
+
+      seekSlider.addEventListener('change', commitSeek);
+      seekSlider.addEventListener('pointerup', commitSeek);
+      seekSlider.addEventListener('touchend', commitSeek);
+
+      volumeSlider.addEventListener('input', () => {
+        const vol = parseFloat(volumeSlider.value);
+        audioEl.volume = Number.isNaN(vol) ? 1 : vol;
+        volumeReadout.textContent = `${Math.round(audioEl.volume * 100)}%`;
+      });
+
+      currSizeSlider.addEventListener('input', updateFontSizes);
+      nextSizeSlider.addEventListener('input', updateFontSizes);
+
+      applyLyricsBtn.addEventListener('click', () => {
+        applyLyricsFromTextarea();
+      });
+
+      lyricsTextarea.addEventListener('input', () => {
+        applyLyricsFromTextarea();
+      });
+
+      audioEl.addEventListener('loadedmetadata', () => {
+        updateProgressAndTime();
+      });
+
+      audioEl.addEventListener('play', () => {
+        updatePlayUi();
+        startSyncLoop();
+      });
+
+      audioEl.addEventListener('pause', () => {
+        updatePlayUi();
+        stopSyncLoop();
+      });
+
+      audioEl.addEventListener('ended', () => {
+        updatePlayUi();
+        stopSyncLoop();
+      });
+
+      audioEl.addEventListener('seeked', () => {
+        lastRenderedIndex = -2;
+        syncLyricsAt(getEffectiveTime());
+        updateProgressAndTime();
+      });
+
+      audioEl.addEventListener('error', () => {
+        stopSyncLoop();
+        updatePlayUi();
+        audioInfoText.textContent = 'AUDIO_DECODE_ERROR // CHECK_FILE';
+        miniStatusEl.textContent = 'ERROR // AUDIO_LOAD';
+      });
+
+      let dragCounter = 0;
+      window.addEventListener('dragenter', (e) => {
+        e.preventDefault();
+        dragCounter++;
+        dropOverlay.classList.add('active');
+      });
+
+      window.addEventListener('dragover', (e) => {
+        e.preventDefault();
+      });
+
+      window.addEventListener('dragleave', (e) => {
+        e.preventDefault();
+        dragCounter = Math.max(0, dragCounter - 1);
+        if (dragCounter === 0) {
+          dropOverlay.classList.remove('active');
+        }
+      });
+
+      window.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dragCounter = 0;
+        dropOverlay.classList.remove('active');
+        const files = e.dataTransfer && e.dataTransfer.files;
+        if (files && files.length > 0) {
+          loadAudioFile(files[0]);
+        }
+      });
+
+      window.addEventListener('keydown', (e) => {
+        const tag = (e.target && e.target.tagName) || '';
+        const isTyping = tag === 'TEXTAREA' || tag === 'INPUT';
+
+        if (e.key === 'Escape') {
+          if (drawerPanel.classList.contains('open')) {
+            closeDrawer();
+          } else if (isPseudoFullscreen) {
+            exitFullscreenMode();
+          }
+          return;
+        }
+
+        if (isTyping) return;
+
+        if (e.code === 'Space') {
+          e.preventDefault();
+          togglePlayPause();
+        } else if (e.key === 'm' || e.key === 'M') {
+          e.preventDefault();
+          if (drawerPanel.classList.contains('open')) {
+            closeDrawer();
+          } else {
+            openDrawer();
+          }
+        } else if (e.key === 'f' || e.key === 'F') {
+          e.preventDefault();
+          if (isAnyFullscreen()) {
+            exitFullscreenMode();
+          } else {
+            enterFullscreenMode();
+          }
+        }
+      });
+
+      updateFontSizes();
+      applyLyricsFromTextarea();
+      updateProgressAndTime();
+      updatePlayUi();
+    })();
+  </script>
+</body>
+</html>
