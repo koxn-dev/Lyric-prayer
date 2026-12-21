@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>LYRIC_SYNC // UNIT_01</title>
+  <title>歌詞同期｜合唱練習プレーヤー</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
     tailwind.config = {
@@ -238,9 +238,20 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
+      flex-wrap: wrap;
       margin-top: 10px;
       padding-top: 10px;
       border-top: 1px solid var(--border-line);
+    }
+
+    #storageStatus {
+      color: var(--text-muted);
+      font: 10px "JetBrains Mono", "SF Mono", monospace;
+    }
+
+    #audioStorageStatus {
+      color: var(--text-muted);
+      font: 10px "JetBrains Mono", "SF Mono", monospace;
     }
 
     .rehearsal-row {
@@ -577,7 +588,7 @@
         class="flex items-center gap-2 font-mono text-[11px] tracking-widest uppercase truncate max-w-[65vw]"
         style="color: var(--text-muted);"
       >
-        STANDBY // NO_AUDIO
+        音源未選択
       </span>
 
       <button
@@ -585,7 +596,7 @@
         type="button"
         class="ind-btn px-3 py-1.5 text-xs font-mono tracking-widest uppercase shrink-0"
       >
-        [ MENU ]
+        [ 設定 ]
       </button>
     </div>
 
@@ -619,9 +630,9 @@
       </div>
     </main>
 
-    <section class="player-dock" aria-label="Audio player">
+    <section class="player-dock" aria-label="音声プレーヤー">
       <div class="player-main-row">
-        <button id="playPauseBtn" type="button" class="transport-btn" aria-label="Play" title="Play / Pause (Space)">
+        <button id="playPauseBtn" type="button" class="transport-btn" aria-label="再生" title="再生／停止（スペースキー）">
           <svg id="playIcon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
         </button>
         <div class="player-seek">
@@ -630,16 +641,16 @@
           <span id="durationReadout" class="font-mono text-[11px] tabular-nums" style="color: var(--text-secondary);">00:00.0</span>
         </div>
         <div class="player-volume">
-          <span class="font-mono text-[10px] uppercase" style="color: var(--text-muted);" aria-hidden="true">VOL</span>
-          <input id="volumeSlider" type="range" min="0" max="4" step="0.01" value="1" class="ind-slider" aria-label="Volume boost" />
+          <span class="font-mono text-[10px] uppercase" style="color: var(--text-muted);" aria-hidden="true">音量</span>
+          <input id="volumeSlider" type="range" min="0" max="4" step="0.01" value="1" class="ind-slider" aria-label="音量" />
           <span id="volumeReadout" class="font-mono text-[10px] w-10 text-right tabular-nums" style="color: var(--text-secondary);">100%</span>
         </div>
         <button id="mainAudioSelectBtn" type="button" class="ind-btn ind-btn-accent px-3 py-2 text-[11px] font-mono tracking-wider uppercase whitespace-nowrap">
-          LOAD AUDIO
+          音源を選ぶ
         </button>
       </div>
       <div class="rehearsal-row" aria-label="Rehearsal controls">
-        <label for="playbackRate" class="font-mono text-[10px] uppercase" style="color: var(--text-muted);">TEMPO</label>
+        <label for="playbackRate" class="font-mono text-[10px] uppercase" style="color: var(--text-muted);">テンポ</label>
         <select id="playbackRate" class="rehearsal-select" aria-label="Playback speed">
           <option value="0.5">0.50×</option>
           <option value="0.65">0.65×</option>
@@ -649,29 +660,32 @@
           <option value="1.1">1.10×</option>
           <option value="1.25">1.25×</option>
         </select>
-        <button id="loopStartBtn" type="button" class="ind-btn px-2 py-1 text-[10px] font-mono uppercase" aria-label="Set repeat start">SET A</button>
-        <button id="loopEndBtn" type="button" class="ind-btn px-2 py-1 text-[10px] font-mono uppercase" aria-label="Set repeat end">SET B</button>
-        <button id="clearLoopBtn" type="button" class="ind-btn px-2 py-1 text-[10px] font-mono uppercase" aria-label="Clear repeat">CLEAR</button>
-        <span id="rehearsalStatus" class="rehearsal-status" aria-live="polite">A–B REPEAT OFF</span>
+        <button id="loopStartBtn" type="button" class="ind-btn px-2 py-1 text-[10px] font-mono uppercase" aria-label="リピート開始位置Aを設定">A開始</button>
+        <button id="loopEndBtn" type="button" class="ind-btn px-2 py-1 text-[10px] font-mono uppercase" aria-label="リピート終了位置Bを設定">B終了</button>
+        <button id="clearLoopBtn" type="button" class="ind-btn px-2 py-1 text-[10px] font-mono uppercase" aria-label="リピートを解除">解除</button>
+        <span id="rehearsalStatus" class="rehearsal-status" aria-live="polite">区間リピート：オフ</span>
       </div>
       <div class="part-eq-row" aria-label="Voice part equalizer">
-        <label for="voicePartEq" class="font-mono text-[10px] uppercase" style="color: var(--text-muted);">PART EQ</label>
-        <select id="voicePartEq" class="rehearsal-select" aria-label="Voice part to emphasize" aria-describedby="partEqNote">
-          <option value="flat">ALL / FLAT</option>
-          <option value="soprano">SOPRANO</option>
-          <option value="alto">ALTO</option>
-          <option value="tenor">TENOR</option>
-          <option value="bass">BASS</option>
+        <label for="voicePartEq" class="font-mono text-[10px] uppercase" style="color: var(--text-muted);">パート強調</label>
+        <select id="voicePartEq" class="rehearsal-select" aria-label="強調する声部" aria-describedby="partEqNote">
+          <option value="flat">全体（標準）</option>
+          <option value="soprano">ソプラノ</option>
+          <option value="alto">アルト</option>
+          <option value="tenor">テノール</option>
+          <option value="bass">バス</option>
         </select>
-        <input id="eqStrength" class="ind-slider part-eq-strength" type="range" min="0" max="12" step="1" value="6" aria-label="Part equalizer boost" />
+        <input id="eqStrength" class="ind-slider part-eq-strength" type="range" min="0" max="12" step="1" value="6" aria-label="パートの強調量" />
         <span id="eqStrengthReadout" class="font-mono text-[10px] w-10 text-right tabular-nums" style="color: var(--text-secondary);">6 dB</span>
-        <span id="eqStatus" class="rehearsal-status" aria-live="polite">PART EQ OFF</span>
-        <span id="partEqNote" class="part-eq-note">FREQUENCY BOOST ONLY · DOES NOT ISOLATE PARTS</span>
+        <span id="eqStatus" class="rehearsal-status" aria-live="polite">パート強調：オフ</span>
+        <span id="partEqNote" class="part-eq-note">音域を強調します（パート分離はできません）</span>
       </div>
       <div class="player-file-row">
-        <span id="audioInfoText" class="font-mono text-[10px] truncate" style="color: var(--text-secondary);">FILE: NONE LOADED</span>
+        <span id="audioInfoText" class="font-mono text-[10px] truncate" style="color: var(--text-secondary);">音源：未選択</span>
+        <span id="storageStatus" aria-live="polite">設定の自動保存：待機中</span>
+        <span id="audioStorageStatus" aria-live="polite">音源：未保存</span>
+        <button id="forgetAudioBtn" type="button" class="ind-btn px-2 py-1 text-[10px] font-mono uppercase hidden">音源を削除</button>
         <span id="timeReadout" class="sr-only">00:00.0 / 00:00.0</span>
-        <span class="font-mono text-[10px] tracking-wider" style="color: var(--text-muted);">SPACE TO PLAY · M FOR SETTINGS</span>
+        <span class="font-mono text-[10px] tracking-wider" style="color: var(--text-muted);">スペース：再生／停止 · M：設定</span>
       </div>
     </section>
 
@@ -691,16 +705,16 @@
         class="px-6 py-4 font-mono text-sm tracking-widest uppercase"
         style="background: var(--bg-surface); color: var(--accent); border: 1px solid var(--accent);"
       >
-        DROP AUDIO FILE (.M4A / .MP3 / .WAV...)
+        音源ファイルをドロップ（.M4A / .MP3 / .WAV...）
       </div>
     </div>
 
     <div id="drawerBackdrop" class="drawer-backdrop"></div>
 
-    <aside id="drawerPanel" class="drawer-panel" aria-label="Control Menu">
+    <aside id="drawerPanel" class="drawer-panel" aria-label="設定メニュー">
       <div class="flex items-center justify-between pb-2 shrink-0" style="border-bottom: 1px solid var(--border-line);">
         <span class="font-mono text-xs tracking-widest uppercase" style="color: var(--accent);">
-          // CONTROL_MENU
+          // 設定メニュー
         </span>
         <div class="flex items-center gap-2">
           <button
@@ -708,14 +722,14 @@
             type="button"
             class="ind-btn px-2.5 py-1 text-[11px] font-mono uppercase"
           >
-            DARK
+            ダーク
           </button>
           <button
             id="closeMenuBtn"
             type="button"
             class="ind-btn px-2.5 py-1 text-[11px] font-mono uppercase"
           >
-            CLOSE [ESC]
+            閉じる [ESC]
           </button>
         </div>
       </div>
@@ -726,14 +740,14 @@
           type="button"
           class="ind-btn ind-btn-accent px-3 py-2 text-xs font-mono tracking-wider uppercase truncate"
         >
-          LOAD AUDIO
+          音源を選ぶ
         </button>
         <button
           id="fullscreenBtn"
           type="button"
           class="ind-btn px-3 py-2 text-xs font-mono tracking-wider uppercase truncate"
         >
-          FULLSCREEN
+          全画面表示
         </button>
         <input
           id="audioFileInput"
@@ -745,7 +759,7 @@
 
       <div class="p-2.5 flex flex-col gap-2 shrink-0" style="background: var(--bg-elevated); border: 1px solid var(--border-line);">
         <div class="flex items-center gap-2">
-          <span class="font-mono text-[11px] uppercase w-20 shrink-0" style="color: var(--text-secondary);">CURR SIZE</span>
+          <span class="font-mono text-[11px] uppercase w-20 shrink-0" style="color: var(--text-secondary);">現在の歌詞</span>
           <input
             id="currSizeSlider"
             type="range"
@@ -761,7 +775,7 @@
         </div>
 
         <div class="flex items-center gap-2">
-          <span class="font-mono text-[11px] uppercase w-20 shrink-0" style="color: var(--text-secondary);">NEXT SIZE</span>
+          <span class="font-mono text-[11px] uppercase w-20 shrink-0" style="color: var(--text-secondary);">次の歌詞</span>
           <input
             id="nextSizeSlider"
             type="range"
@@ -780,14 +794,14 @@
       <div class="flex-1 min-h-0 flex flex-col gap-1.5 overflow-hidden">
         <div class="flex items-center justify-between shrink-0">
           <span class="font-mono text-[11px] uppercase" style="color: var(--text-secondary);">
-            LYRICS DATA (BLOCK UNTIL NEXT ,[SEC])
+            歌詞データ（次の ,[秒] まで表示）
           </span>
           <button
             id="applyLyricsBtn"
             type="button"
             class="ind-btn px-2.5 py-0.5 text-[11px] font-mono uppercase"
           >
-            APPLY
+            反映
           </button>
         </div>
 
@@ -844,6 +858,9 @@
       const fullscreenBtn = document.getElementById('fullscreenBtn');
       const audioFileInput = document.getElementById('audioFileInput');
       const audioInfoText = document.getElementById('audioInfoText');
+      const storageStatusEl = document.getElementById('storageStatus');
+      const audioStorageStatusEl = document.getElementById('audioStorageStatus');
+      const forgetAudioBtn = document.getElementById('forgetAudioBtn');
 
       const playPauseBtn = document.getElementById('playPauseBtn');
       const playIcon = document.getElementById('playIcon');
@@ -882,14 +899,222 @@
       let eqFilters = [];
       let loopStart = null;
       let loopEnd = null;
+      let hasUserSelectedAudio = false;
+      let savedResumePosition = 0;
+      let pendingResumePosition = null;
+      let settingsSaveTimer = null;
+      let lastPositionSaveAt = 0;
 
       const AUDIO_EXTENSIONS = /\.(m4a|mp3|wav|ogg|oga|opus|aac|flac|mp4|m4b|3gp|caf|webm)$/i;
+      const AUDIO_DB_NAME = 'lyric-prayer-local';
+      const AUDIO_STORE_NAME = 'audio';
+      const SETTINGS_STORAGE_KEY = 'lyric-prayer-settings-v1';
       const VOICE_PART_FREQUENCIES = {
         soprano: [880, 1800, 3200],
         alto: [420, 1000, 2400],
         tenor: [220, 650, 1700],
         bass: [110, 350, 1100],
       };
+
+      function setStorageStatus(message, failed = false) {
+        storageStatusEl.textContent = message;
+        storageStatusEl.style.color = failed ? '#F87171' : 'var(--text-muted)';
+      }
+
+      function setAudioStorageStatus(message, failed = false) {
+        audioStorageStatusEl.textContent = message;
+        audioStorageStatusEl.style.color = failed ? '#F87171' : 'var(--text-muted)';
+      }
+
+      function openAudioDatabase() {
+        if (!window.indexedDB) {
+          return Promise.reject(new Error('IndexedDB is unavailable in this browser.'));
+        }
+
+        return new Promise((resolve, reject) => {
+          const request = window.indexedDB.open(AUDIO_DB_NAME, 1);
+          request.onupgradeneeded = () => {
+            if (!request.result.objectStoreNames.contains(AUDIO_STORE_NAME)) {
+              request.result.createObjectStore(AUDIO_STORE_NAME);
+            }
+          };
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error || new Error('端末内の音源ストレージを開けません。'));
+          request.onblocked = () => reject(new Error('Local audio storage is blocked by another tab.'));
+        });
+      }
+
+      async function saveAudioToDevice(file) {
+        const database = await openAudioDatabase();
+        return new Promise((resolve, reject) => {
+          const transaction = database.transaction(AUDIO_STORE_NAME, 'readwrite');
+          transaction.objectStore(AUDIO_STORE_NAME).put({
+            blob: file.slice(0, file.size, file.type),
+            name: file.name,
+            type: file.type,
+            lastModified: file.lastModified,
+          }, 'current');
+          transaction.oncomplete = () => {
+            database.close();
+            resolve();
+          };
+          transaction.onerror = () => {
+            database.close();
+            reject(transaction.error || new Error('音源ファイルを保存できません。'));
+          };
+          transaction.onabort = () => {
+            database.close();
+            reject(transaction.error || new Error('Audio storage was cancelled.'));
+          };
+        });
+      }
+
+      async function readSavedAudio() {
+        const database = await openAudioDatabase();
+        return new Promise((resolve, reject) => {
+          const transaction = database.transaction(AUDIO_STORE_NAME, 'readonly');
+          const request = transaction.objectStore(AUDIO_STORE_NAME).get('current');
+          request.onsuccess = () => {
+            database.close();
+            resolve(request.result || null);
+          };
+          request.onerror = () => {
+            database.close();
+            reject(request.error || new Error('保存した音源を読み込めません。'));
+          };
+        });
+      }
+
+      async function removeSavedAudio() {
+        const database = await openAudioDatabase();
+        return new Promise((resolve, reject) => {
+          const transaction = database.transaction(AUDIO_STORE_NAME, 'readwrite');
+          transaction.objectStore(AUDIO_STORE_NAME).delete('current');
+          transaction.oncomplete = () => {
+            database.close();
+            resolve();
+          };
+          transaction.onerror = () => {
+            database.close();
+            reject(transaction.error || new Error('保存した音源を削除できません。'));
+          };
+          transaction.onabort = () => {
+            database.close();
+            reject(transaction.error || new Error('Audio removal was cancelled.'));
+          };
+        });
+      }
+
+      function createSettingsSnapshot() {
+        const currentTime = audioEl.src && Number.isFinite(audioEl.currentTime)
+          ? audioEl.currentTime
+          : savedResumePosition;
+        return {
+          version: 1,
+          dark: htmlEl.classList.contains('dark'),
+          volume: parseFloat(volumeSlider.value) || 0,
+          playbackRate: parseFloat(playbackRateSelect.value) || 1,
+          voicePart: voicePartEq.value,
+          eqStrength: parseFloat(eqStrength.value) || 0,
+          currentLyricSize: parseFloat(currSizeSlider.value) || 3,
+          nextLyricSize: parseFloat(nextSizeSlider.value) || 1.5,
+          lyrics: lyricsTextarea.value,
+          loopStart,
+          loopEnd,
+          resumeTime: currentTime,
+        };
+      }
+
+      function persistSettingsNow() {
+        try {
+          window.localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(createSettingsSnapshot()));
+          setStorageStatus('設定を端末に保存しました');
+          return true;
+        } catch (_error) {
+          setStorageStatus('設定を保存できません（ストレージを確認）', true);
+          return false;
+        }
+      }
+
+      function queueSettingsSave() {
+        if (settingsSaveTimer !== null) window.clearTimeout(settingsSaveTimer);
+        settingsSaveTimer = window.setTimeout(() => {
+          settingsSaveTimer = null;
+          persistSettingsNow();
+        }, 300);
+      }
+
+      function restoreSettings() {
+        let rawSettings;
+        try {
+          rawSettings = window.localStorage.getItem(SETTINGS_STORAGE_KEY);
+        } catch (_error) {
+          setStorageStatus('端末内の設定を利用できません', true);
+          return;
+        }
+        if (!rawSettings) return;
+
+        let settings;
+        try {
+          settings = JSON.parse(rawSettings);
+        } catch (_error) {
+          setStorageStatus('保存された設定を読み取れません', true);
+          return;
+        }
+        if (!settings || settings.version !== 1) {
+          setStorageStatus('保存された設定の形式に対応していません', true);
+          return;
+        }
+
+        if (typeof settings.dark === 'boolean') setTheme(settings.dark);
+        if (Number.isFinite(settings.volume) && settings.volume >= 0 && settings.volume <= 4) {
+          volumeSlider.value = String(settings.volume);
+        }
+        if ([...playbackRateSelect.options].some((option) => Number(option.value) === settings.playbackRate)) {
+          playbackRateSelect.value = String(settings.playbackRate);
+          audioEl.playbackRate = settings.playbackRate;
+        }
+        if (Object.prototype.hasOwnProperty.call(VOICE_PART_FREQUENCIES, settings.voicePart) || settings.voicePart === 'flat') {
+          voicePartEq.value = settings.voicePart;
+        }
+        if (Number.isFinite(settings.eqStrength) && settings.eqStrength >= 0 && settings.eqStrength <= 12) {
+          eqStrength.value = String(settings.eqStrength);
+        }
+        if (Number.isFinite(settings.currentLyricSize) && settings.currentLyricSize >= 1.5 && settings.currentLyricSize <= 6) {
+          currSizeSlider.value = String(settings.currentLyricSize);
+        }
+        if (Number.isFinite(settings.nextLyricSize) && settings.nextLyricSize >= 0.8 && settings.nextLyricSize <= 3) {
+          nextSizeSlider.value = String(settings.nextLyricSize);
+        }
+        if (typeof settings.lyrics === 'string') lyricsTextarea.value = settings.lyrics;
+        if (Number.isFinite(settings.loopStart) && settings.loopStart >= 0) loopStart = settings.loopStart;
+        if (Number.isFinite(settings.loopEnd) && settings.loopEnd > (loopStart ?? -1)) loopEnd = settings.loopEnd;
+        if (Number.isFinite(settings.resumeTime) && settings.resumeTime >= 0) {
+          savedResumePosition = settings.resumeTime;
+          pendingResumePosition = settings.resumeTime;
+        }
+        setStorageStatus('この端末の設定を復元しました');
+      }
+
+      async function restoreSavedAudio() {
+        try {
+          const record = await readSavedAudio();
+          if (!record || hasUserSelectedAudio) return;
+          if (!(record.blob instanceof Blob) || typeof record.name !== 'string') {
+            throw new Error('Saved audio data is invalid.');
+          }
+
+          forgetAudioBtn.classList.remove('hidden');
+          const file = new File([record.blob], record.name, {
+            type: record.type || record.blob.type,
+            lastModified: record.lastModified || Date.now(),
+          });
+          loadAudioFile(file, false);
+          setAudioStorageStatus('保存した音源を復元しました');
+        } catch (_error) {
+          setAudioStorageStatus('保存した音源を復元できません', true);
+        }
+      }
 
       function parseLyrics(rawText) {
         const regex = /([\s\S]*?),\s*\[\s*(\d+(?:\.\d+)?)\s*\]/g;
@@ -995,11 +1220,11 @@
         if (message) {
           rehearsalStatus.textContent = message;
         } else if (loopStart !== null && loopEnd !== null) {
-          rehearsalStatus.textContent = `A–B ${formatTime(loopStart)} – ${formatTime(loopEnd)} · REPEAT ON`;
+          rehearsalStatus.textContent = `区間リピート：${formatTime(loopStart)} ～ ${formatTime(loopEnd)}`;
         } else if (loopStart !== null) {
-          rehearsalStatus.textContent = `A ${formatTime(loopStart)} SET · SET B`;
+          rehearsalStatus.textContent = `開始位置 A：${formatTime(loopStart)} · Bを設定`;
         } else {
-          rehearsalStatus.textContent = 'A–B REPEAT OFF';
+          rehearsalStatus.textContent = '区間リピート：オフ';
         }
       }
 
@@ -1015,16 +1240,18 @@
         loopStart = audioEl.currentTime || 0;
         if (loopEnd !== null && loopEnd <= loopStart) loopEnd = null;
         applyLoopMarkers();
+        queueSettingsSave();
       }
 
       function setLoopEnd() {
         const time = audioEl.currentTime || 0;
         if (loopStart === null || time <= loopStart) {
-          updateLoopStatus('SET A FIRST, THEN SET B AFTER A');
+          updateLoopStatus('先にA開始を設定し、その後B終了を設定してください');
           return;
         }
         loopEnd = time;
         applyLoopMarkers();
+        queueSettingsSave();
       }
 
       function initializeAudioGraph() {
@@ -1059,12 +1286,12 @@
         } else {
           audioEl.volume = Math.min(1, gain);
           if (gain > 1) {
-            volumeReadout.title = 'This browser does not support volume boost.';
+            volumeReadout.title = 'このブラウザーでは100%を超える音量に対応していません。';
             return;
           }
         }
         volumeReadout.textContent = `${Math.round(gain * 100)}%`;
-        volumeReadout.title = gain > 1 ? 'Amplified audio may clip or distort.' : '';
+        volumeReadout.title = gain > 1 ? '音量を上げると音が割れることがあります。' : '';
       }
 
       function applyPartEq() {
@@ -1074,9 +1301,9 @@
         eqStrength.disabled = part === 'flat';
         eqStrengthReadout.textContent = `${boost} dB`;
         eqStatus.textContent = part === 'flat'
-          ? 'PART EQ OFF'
-          : `${part.toUpperCase()} · +${boost} dB`;
-        eqStatus.title = 'EQ changes the mix balance; it cannot separate voices from a mixed recording.';
+          ? 'パート強調：オフ'
+          : `${{ soprano: 'ソプラノ', alto: 'アルト', tenor: 'テノール', bass: 'バス' }[part]} · +${boost} dB`;
+        eqStatus.title = '音源全体の音域を調整します。録音から声部を分離する機能ではありません。';
 
         if (audioContext && eqFilters.length) {
           eqFilters.forEach((filter, index) => {
@@ -1084,7 +1311,7 @@
             filter.gain.setTargetAtTime(boost, audioContext.currentTime, 0.02);
           });
         } else if (part !== 'flat') {
-          eqStatus.textContent = 'EQ UNAVAILABLE';
+          eqStatus.textContent = 'このブラウザーではEQを利用できません';
         }
       }
 
@@ -1119,17 +1346,17 @@
 
       function updatePlayUi() {
         const playing = !audioEl.paused && !audioEl.ended;
-        playPauseBtn.setAttribute('aria-label', playing ? 'Pause' : 'Play');
+        playPauseBtn.setAttribute('aria-label', playing ? '一時停止' : '再生');
         playPauseBtn.setAttribute('aria-pressed', String(playing));
         playIcon.innerHTML = playing
           ? '<path d="M7 5h4v14H7zm6 0h4v14h-4z"/>'
           : '<path d="M8 5v14l11-7z"/>';
         if (!audioEl.src) {
-          miniStatusEl.textContent = 'STANDBY // NO_AUDIO';
+          miniStatusEl.textContent = '音源未選択';
         } else if (playing) {
-          miniStatusEl.textContent = 'PLAYING';
+          miniStatusEl.textContent = '再生中';
         } else {
-          miniStatusEl.textContent = 'PAUSED';
+          miniStatusEl.textContent = '一時停止中';
         }
       }
 
@@ -1146,7 +1373,7 @@
             }
             await audioEl.play();
           } catch (_err) {
-            miniStatusEl.textContent = 'PLAYBACK_BLOCKED // TAP_AGAIN';
+            miniStatusEl.textContent = '再生できません。もう一度操作してください';
           }
         } else {
           audioEl.pause();
@@ -1160,12 +1387,22 @@
         return AUDIO_EXTENSIONS.test(file.name || '');
       }
 
-      function loadAudioFile(file) {
+      function loadAudioFile(file, shouldRemember = true) {
         if (!file) return;
         if (!isAudioFile(file)) {
-          audioInfoText.textContent = `UNSUPPORTED: ${file.name}`;
-          miniStatusEl.textContent = 'FORMAT_ERROR';
+          audioInfoText.textContent = `未対応の音源形式：${file.name}`;
+          miniStatusEl.textContent = '音源形式エラー';
           return;
+        }
+
+        if (shouldRemember) {
+          hasUserSelectedAudio = true;
+          loopStart = null;
+          loopEnd = null;
+          savedResumePosition = 0;
+          pendingResumePosition = null;
+          applyLoopMarkers();
+          queueSettingsSave();
         }
 
         if (currentObjectUrl) {
@@ -1184,8 +1421,8 @@
         audioEl.src = url;
         audioEl.load();
 
-        audioInfoText.textContent = `FILE: ${file.name}`;
-        miniStatusEl.textContent = `LOADED // ${file.name}`;
+        audioInfoText.textContent = `音源：${file.name}`;
+        miniStatusEl.textContent = `読み込み済み：${file.name}`;
         progressBarFill.style.width = '0%';
         seekSlider.value = 0;
         timeReadout.textContent = '00:00.0 / 00:00.0';
@@ -1193,6 +1430,16 @@
         durationReadout.textContent = '00:00.0';
         syncLyricsAt(0);
         updatePlayUi();
+
+        if (shouldRemember) {
+          setAudioStorageStatus('音源を端末に保存中…');
+          saveAudioToDevice(file).then(() => {
+            forgetAudioBtn.classList.remove('hidden');
+            setAudioStorageStatus('音源をこの端末に保存しました');
+          }).catch(() => {
+            setAudioStorageStatus('音源を保存できません（端末の空き容量を確認）', true);
+          });
+        }
       }
 
       function openDrawer() {
@@ -1265,11 +1512,12 @@
       function setTheme(dark) {
         if (dark) {
           htmlEl.classList.add('dark');
-          themeToggleBtn.textContent = 'DARK';
+          themeToggleBtn.textContent = 'ダーク';
         } else {
           htmlEl.classList.remove('dark');
-          themeToggleBtn.textContent = 'LIGHT';
+          themeToggleBtn.textContent = 'ライト';
         }
+        queueSettingsSave();
       }
 
       function updateFontSizes() {
@@ -1279,6 +1527,7 @@
         nextLyricEl.style.fontSize = `${nVal.toFixed(1)}rem`;
         currSizeReadout.textContent = `${cVal.toFixed(1)}rem`;
         nextSizeReadout.textContent = `${nVal.toFixed(1)}rem`;
+        queueSettingsSave();
       }
 
       openMenuBtn.addEventListener('click', (e) => {
@@ -1305,6 +1554,16 @@
 
       themeToggleBtn.addEventListener('click', () => {
         setTheme(!htmlEl.classList.contains('dark'));
+      });
+
+      forgetAudioBtn.addEventListener('click', async () => {
+        try {
+          await removeSavedAudio();
+          forgetAudioBtn.classList.add('hidden');
+          setAudioStorageStatus('保存済み音源を削除しました（再生中の音源は保持）');
+        } catch (_error) {
+          setAudioStorageStatus('保存済み音源を削除できませんでした', true);
+        }
       });
 
       const openAudioPicker = () => {
@@ -1374,6 +1633,8 @@
         lastRenderedIndex = -2;
         syncLyricsAt(val);
         updateProgressAndTime();
+        savedResumePosition = val;
+        queueSettingsSave();
       };
 
       seekSlider.addEventListener('change', commitSeek);
@@ -1388,19 +1649,23 @@
           });
         }
         applyVolume();
+        queueSettingsSave();
       });
 
       playbackRateSelect.addEventListener('change', () => {
         audioEl.playbackRate = parseFloat(playbackRateSelect.value) || 1;
+        queueSettingsSave();
       });
 
       voicePartEq.addEventListener('change', () => {
         initializeAudioGraph();
         applyPartEq();
+        queueSettingsSave();
       });
 
       eqStrength.addEventListener('input', () => {
         applyPartEq();
+        queueSettingsSave();
       });
 
       loopStartBtn.addEventListener('click', setLoopStart);
@@ -1409,6 +1674,7 @@
         loopStart = null;
         loopEnd = null;
         applyLoopMarkers();
+        queueSettingsSave();
       });
 
       currSizeSlider.addEventListener('input', updateFontSizes);
@@ -1416,19 +1682,38 @@
 
       applyLyricsBtn.addEventListener('click', () => {
         applyLyricsFromTextarea();
+        queueSettingsSave();
       });
 
       lyricsTextarea.addEventListener('input', () => {
         applyLyricsFromTextarea();
+        queueSettingsSave();
       });
 
       audioEl.addEventListener('loadedmetadata', () => {
+        const duration = Number.isFinite(audioEl.duration) ? audioEl.duration : 0;
+        if (pendingResumePosition !== null && duration > 0) {
+          savedResumePosition = Math.min(pendingResumePosition, duration);
+          audioEl.currentTime = savedResumePosition;
+          pendingResumePosition = null;
+        }
+        if (loopEnd !== null && loopEnd > duration) {
+          loopStart = null;
+          loopEnd = null;
+          applyLoopMarkers();
+          queueSettingsSave();
+        }
         updateProgressAndTime();
       });
 
       audioEl.addEventListener('timeupdate', () => {
         if (loopStart !== null && loopEnd !== null && audioEl.currentTime >= loopEnd) {
           audioEl.currentTime = loopStart;
+        }
+        if (Date.now() - lastPositionSaveAt >= 5000) {
+          lastPositionSaveAt = Date.now();
+          savedResumePosition = audioEl.currentTime;
+          queueSettingsSave();
         }
       });
 
@@ -1440,6 +1725,8 @@
       audioEl.addEventListener('pause', () => {
         updatePlayUi();
         stopSyncLoop();
+        savedResumePosition = audioEl.currentTime || 0;
+        queueSettingsSave();
       });
 
       audioEl.addEventListener('ended', () => {
@@ -1451,13 +1738,15 @@
         lastRenderedIndex = -2;
         syncLyricsAt(getEffectiveTime());
         updateProgressAndTime();
+        savedResumePosition = audioEl.currentTime || 0;
+        queueSettingsSave();
       });
 
       audioEl.addEventListener('error', () => {
         stopSyncLoop();
         updatePlayUi();
-        audioInfoText.textContent = 'AUDIO_DECODE_ERROR // CHECK_FILE';
-        miniStatusEl.textContent = 'ERROR // AUDIO_LOAD';
+        audioInfoText.textContent = '音源を読み込めません。ファイルを確認してください';
+        miniStatusEl.textContent = '音源の読み込みエラー';
       });
 
       let dragCounter = 0;
@@ -1524,6 +1813,15 @@
         }
       });
 
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) persistSettingsNow();
+      });
+
+      window.addEventListener('pagehide', () => {
+        persistSettingsNow();
+      });
+
+      restoreSettings();
       updateFontSizes();
       applyLyricsFromTextarea();
       applyVolume();
@@ -1531,6 +1829,7 @@
       applyPartEq();
       updateProgressAndTime();
       updatePlayUi();
+      restoreSavedAudio();
     })();
   </script>
 </body>
