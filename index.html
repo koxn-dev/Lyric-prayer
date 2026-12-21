@@ -896,6 +896,7 @@
       let rafId = null;
       let audioContext = null;
       let gainNode = null;
+      let limiterNode = null;
       let eqFilters = [];
       let loopStart = null;
       let loopEnd = null;
@@ -1268,13 +1269,20 @@
           return filter;
         });
         gainNode = audioContext.createGain();
+        limiterNode = audioContext.createDynamicsCompressor();
+        limiterNode.threshold.value = -8;
+        limiterNode.knee.value = 0;
+        limiterNode.ratio.value = 20;
+        limiterNode.attack.value = 0.001;
+        limiterNode.release.value = 0.12;
         let previousNode = source;
         eqFilters.forEach((filter) => {
           previousNode.connect(filter);
           previousNode = filter;
         });
         previousNode.connect(gainNode);
-        gainNode.connect(audioContext.destination);
+        gainNode.connect(limiterNode);
+        limiterNode.connect(audioContext.destination);
         applyVolume();
         applyPartEq();
       }
@@ -1291,7 +1299,9 @@
           }
         }
         volumeReadout.textContent = `${Math.round(gain * 100)}%`;
-        volumeReadout.title = gain > 1 ? '音量を上げると音が割れることがあります。' : '';
+        volumeReadout.title = gain > 1
+          ? 'ピークを抑えています。音が歪む場合は音量やパート強調を下げてください。'
+          : '';
       }
 
       function applyPartEq() {
@@ -1645,7 +1655,7 @@
         initializeAudioGraph();
         if (audioContext && audioContext.state === 'suspended') {
           audioContext.resume().catch(() => {
-            miniStatusEl.textContent = 'AUDIO_CONTEXT_BLOCKED';
+            miniStatusEl.textContent = '音声処理を開始できませんでした';
           });
         }
         applyVolume();
