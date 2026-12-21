@@ -1716,6 +1716,8 @@
         updateProgressAndTime();
       });
 
+      audioEl.addEventListener('durationchange', updateProgressAndTime);
+
       audioEl.addEventListener('timeupdate', () => {
         if (loopStart !== null && loopEnd !== null && audioEl.currentTime >= loopEnd) {
           audioEl.currentTime = loopStart;
